@@ -1,0 +1,250 @@
+---
+title: "Project 3"
+author: "Alexander Yang, Taran Venkatesh"
+date: "2024-12-04"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+# Panel Data Model
+```{r}
+westafrica <- read.csv("../data/westafrica.csv")
+library(ggplot2)
+library(scales)
+library(dplyr)
+library(corrplot)
+library(plm)
+library(gplots)
+library(lmtest)
+library(stargazer)
+summary(westafrica)
+unique(westafrica[,1])
+length(unique(westafrica[,2]))
+```
+
+## a)
+We are using a data set showing GDP, population, broad money supply, and consumer price index across 6 countries between 2010-2020. The data set has 6 individuals across 11 dates, and 66 observations. The question we are trying to answer is: How do changes in population, broad money supply, and inflation affect GDP across West African countries Benin, Ivory Coast, Ghana, Niger, Nigeria, and Sierra Leone, over time? 
+
+## b)
+### Line Plots
+```{r}
+ggplot(westafrica, aes(x = year, y = gdp, group = country, color = as.factor(country))) +
+  geom_line() +
+  labs(title = "GDP in West Africa Over Time", 
+       x = "Date", 
+       y = "GDP per capita (in USD)", 
+       color = "Country")
+ggplot(westafrica, aes(x = year, y = pop, group = country, color = as.factor(country))) +
+  geom_line() +
+  labs(title = "Population in West Africa Over Time", 
+       x = "Date", 
+       y = "Population", 
+       color = "Country") + 
+  scale_y_continuous(labels = label_comma())
+ggplot(westafrica, aes(x = year, y = bms, group = country, color = as.factor(country))) +
+  geom_line() +
+  labs(title = "Broad Money Supply in West Africa Over Time", 
+       x = "Date", 
+       y = "Broad Money Supply (in billions of USD)", 
+       color = "Country")
+ggplot(westafrica, aes(x = year, y = cpi, group = country, color = as.factor(country))) +
+  geom_line() +
+  labs(title = "Inflation in West Africa Over Time", 
+       x = "Date", 
+       y = "Consumer Price Index (% change)", 
+       color = "Country")
+```
+
+
+GDP - This line plot depicts GDP in West Africa over time across each country. The x-axis indicates the year while the y-axis indicates the GDP per capita, measured in USD. Each line on the plot is color-coded to match a specific country. While some countries have less extreme changes overtime, there is a general increase in GDP from ~2010 through ~2014, while Ivory Coast's GDP slightly decreased in 2011 and Ghana's GDP fell drastically a year earlier than the other countries. Furthermore, there is a downward trend during 2014 and an upward trend in 2017 across all countries. Lastly, it is important to note that Nigeria's GDP was the most volatile over this time period while Benin, Niger, and Sierra Leone appear stationary.
+
+POPULATION - This line plot depicts population in West Africa over time across each country. The x-axis indicates the year while the y-axis indicates the population. Each line on the plot is color-coded to match a specific country. Populations across all countries appear to grow linearly during this time period. In particular, Nigeria experiences the largest growth in population while the other 5 countries display significantly smaller rates of growth.
+
+BROAD MONEY SUPPLY -  This line plot depicts broad money supply in West Africa over time across each country. The x-axis indicates the year while the y-axis indicates the broad money supply in billions of USD. Each line on the plot is color-coded to match a specific country. Populations across all countries appear to grow linearly during this time period. Despite increases in broad money supply in 2011 and 2019 across all countries, there are no apparent trends across country or year. However, the broad money supply of all countries appears to have grown when comparing the start to the end of the interval.
+
+CPI - This line plot depicts the Consumer Price Index (CPI) in West Africa over time across each country. The x-axis indicates the year while the y-axis indicates the CPI, which represents the percent change in price of a weighted average market basket of consumer goods. Each line on the plot is color-coded to match a specific country. There are no clear trends across all countries. However, it is important to note that there are slight indicators of deflation in Niger, Ivory Coast, and Benin in 2018.
+
+```{r}
+countries <- subset(westafrica, country =="BJ"
+| country =="CI"| country == "GH"
+| country == "NE"| country == "NG"
+| country == "SL")
+westafrica_pd <- pdata.frame(countries, index=c("country", "year"))
+head(westafrica_pd)
+dim(westafrica_pd)
+is.pbalanced(westafrica_pd)
+```
+
+
+### Scatterplots
+```{r}
+ggplot(westafrica_pd, aes(x = pop, y = gdp, colour = factor(country))) +
+geom_point() + xlab("Population") + ylab("GDP per capita (in USD)") +
+  scale_x_continuous(labels = label_comma()) + 
+  scale_colour_discrete(name = "Country")
+ggplot(westafrica_pd, aes(x = bms, y = gdp, colour = factor(country))) +
+geom_point() + xlab("Broad Money Supply (in billions of USD)") + ylab("GDP") + 
+  scale_colour_discrete(name = "Country")
+ggplot(westafrica_pd, aes(x = cpi, y = gdp, colour = factor(country))) +
+geom_point() + xlab("Consumer Price Index (% change)") + ylab("GDP") + 
+  scale_colour_discrete(name = "Country")
+```
+
+
+POPULATION - This scatterplot depicts annual GDP against population across each country. The x-axis indicates the population while the y-axis indicates the GDP per capita, measured in USD. Each point on the plot is color-coded to represent a country on the legend. Each country has 11 points, representative of each year. Nigeria appears to have the largest spread of points while Benin, Sierra Leone, and Niger have a denser distribution of points. It is also important to note that points of most countries follow a steep upward linear trend, indicating that an increase in population contributes to a sharp increase in GDP per capita.
+
+BROAD MONEY SUPPLY - This scatterplot depicts annual GDP against broad money supply across each country. The x-axis indicates the broad money supply while the y-axis indicates the GDP per capita, measured in USD. Each point on the plot is color-coded to represent a country on the legend. Each country has 11 points, representative of each year. The distribution of GDP vs. broad money supply in Nigeria appears to have no clear trend. However, all other countries display a linear horizontal trend, indicating that an increase of broad money supply has no significant effect on GDP.
+
+CPI - This scatterplot depicts annual GDP against Consumer Price Index (CPI) in West Africa across each country. The x-axis indicates the CPI measured in percentage change while the y-axis indicates the GDP per capita, measured in USD. Each point on the plot is color-coded to represent a country on the legend. Each country has 11 points, representative of each year. All countries display a wide horizontal spread of points, indicating that inflation has been volatile over this interval.
+
+
+### Boxplots
+```{r}
+ggplot(westafrica, aes(x = country, y = gdp)) +
+  geom_boxplot() +
+  labs(
+    title = "GDP by Country",
+    x = "Country",
+    y = "GDP per capita (in USD)",
+  )
+ggplot(westafrica, aes(x = country, y = pop)) +
+  geom_boxplot() +
+  scale_y_continuous(labels = label_comma()) +
+  labs(
+    title = "Population by Country",
+    x = "Country",
+    y = "Population",
+  )
+ggplot(westafrica, aes(x = country, y = bms)) +
+  geom_boxplot() +
+  labs(
+    title = "Broad Money Supply by Country",
+    x = "Country",
+    y = "Broad Money Supply (in billions of USD)",
+  )
+ggplot(westafrica, aes(x = country, y = cpi)) +
+  geom_boxplot() +
+  labs(
+    title = "CPI by Country",
+    x = "Country",
+    y = "Consumer Price Index (% change)",
+  )
+```
+
+
+GDP - These box plots depict GDP in West Africa of each country across time. The x-axis indicates the country while the y-axis indicates the GDP per capita, measured in USD. The respective ranges and IQRs of GDP per capita in Benin, Niger, and Sierra Leone are drastically smaller than those in Ivory Coast, Ghana, and Nigeria, indicating less volatility overtime. Furthermore, it is also important to note that each value of the 5 number summaries of Benin, Niger, and Sierra Leone and lower than the rest, which could be related to the smaller spread.
+
+POPULATION - These box plots depict population in West Africa of each country across time. The x-axis indicates the country while the y-axis indicates the population. In accordance with findings from the line plot, Nigeria has a significantly larger range and IQR than other countries, indicating a large spread of population figures across the time period.
+
+BROAD MONEY SUPPLY - These box plots depict broad money supply in West Africa of each country across time. The x-axis indicates the country while the y-axis indicates the broad money supply in billions of USD. The IQR of all countries is greater than 5 billion USD, indicating volatility in the broad money supply over time. It is also important to note that Ivory Coast and Sierra Leone have outlier years of broad money supply 5 billion USD greater than their mean values.
+
+CPI - These box plots depict Consumer Price Index (CPI) in West Africa of each country across time. The x-axis indicates the country while the y-axis indicates the CPI. The IQR of Sierra Leone is ~7% indicating an extremely volatile inflationary environment during the interval. Furthermore, Benin and Ivory Coast have outlier years of CPI over 3.5% higher than their mean years.
+
+### Mean Plots
+```{r}
+plotmeans(gdp ~ country, data = westafrica_pd,
+          main = "Mean GDP by Country",
+          xlab = "Country", ylab = "GDP per capita (in USD)")
+plotmeans(pop ~ country, data = westafrica_pd,
+          main = "Mean Population by Country",
+          xlab = "Country", ylab = "Population")
+plotmeans(bms ~ country, data = westafrica_pd,
+          main = "Mean Broad Money Supply by Country",
+          xlab = "Country", ylab = "Broad Money Supply (in billions of USD)")
+plotmeans(cpi ~ country, data = westafrica_pd,
+          main = "Mean CPI by Country",
+          xlab = "Country", ylab = "Consumer Price Index (% Change)")
+plotmeans(gdp ~ year, data = westafrica_pd,
+          main = "Annual Mean GDP in West Africa",
+          xlab = "Country", ylab = "GDP per capita (in USD) of West Africa")
+plotmeans(pop ~ year, data = westafrica_pd,
+          main = "Annual Mean Population in West Africa",
+          xlab = "Country", ylab = "Population")
+plotmeans(bms ~ year, data = westafrica_pd,
+          main = "Annual Mean Broad Money Supply in West Africa",
+          xlab = "Country", ylab = "Broad Money Supply (in billions of USD)")
+plotmeans(cpi ~ year, data = westafrica_pd,
+          main = "Annual Mean CPI in West Africa",
+          xlab = "Country", ylab = "Consumer Price Index (% Change)")
+```
+
+
+GDP vs. COUNTRY - This plot depicts the mean GDP during the 11-year period by country. The x-axis indicates the country while the y-axis indicates the GDP per capita, measured in USD. Furthermore, the blue lines indicate the range of annual GDP per capita across the interval. It is important to note that countries  with the highest GDP per capita: Ivory Coast, Ghana, and Nigeria also had the largest range of GDP per capita while Benin, Niger, and Sierra Leone changed the least.
+
+POPULATION vs. COUNTRY - This plot depicts the mean population during the 11-year period by country. The x-axis indicates the country while the y-axis indicates the population. Furthermore, the blue lines indicate the range of annual population across the interval. In accordance with previous plots, Nigeria has the largest and most varied population, while all other countries had a substantially lower mean population with smaller ranges.
+
+BROAD MONEY SUPPLY vs. COUNTRY - This plot depicts the mean broad money supply during the 11-year period by country. The x-axis indicates the country while the y-axis indicates the broad money supply in billions of USD. Furthermore, the blue lines indicate the range of annual broad money supply across the interval. There are no apparent trends regarding range and mean broad money supply as all countries display years substantially varied from their means.
+
+CPI vs. COUNTRY - This plot depicts the mean Consumer Price Index (CPI) during the 11-year period by country. The x-axis indicates the country while the y-axis indicates the CPI. Furthermore, the blue lines indicate the range of annual CPI across the interval. Ghana, Nigeria, and Sierra Leone have the highest mean inflation and the most varied, indicating that their economies were volatile during this period.
+
+GDP vs. YEAR - This plot depicts the mean GDP in West Africa by year. The x-axis indicates the date while the y-axis indicates the GDP per capita, measured in USD. Furthermore, the blue lines indicate the range of GDP per capita across individuals. Across the time period, it appears that GDP per capita of all countries moved together or followed similar trends as the entire interval appears to shift together.
+
+POPULATION vs. YEAR - This plot depicts the mean population in West Africa by year. The x-axis indicates the date while the y-axis indicates the population. Furthermore, the blue lines indicate the range of population across individuals. Across the time period, population and its range followed an exact or near-exact linear trend. We are concerned that the population variable may cause issues within the fixed effects and pooled models due to this property. 
+
+BROAD MONEY SUPPLY vs. YEAR - This plot depicts the mean broad money supply in West Africa by year. The x-axis indicates the date while the y-axis indicates the broad money supply in billions of USD. Furthermore, the blue lines indicate the range of broad money supply across individuals. Across the time period, it appears as though the larger group moves together although any trends regarding range and mean are unclear.
+
+CPI vs. YEAR - This plot depicts the mean Consumer Price Index (CPI) in West Africa by year. The x-axis indicates the date while the y-axis indicates the CPI. The annual mean CPI hovers around 5% although the range of the group varies drastically year-to-year.
+
+
+## c)
+### Pooled Regression
+```{r}
+pooledreg1 <- plm(gdp~pop+bms+cpi,model="pooling",data=westafrica_pd)
+bptest(pooledreg1)
+stargazer(pooledreg1, column.labels = c("\\textit{Pooled}", "\\textit{Pooled(prse)}"),
+model.names = FALSE,type = "text")
+
+pooledreg2 <- plm(gdp~bms+cpi,model="pooling",data=westafrica_pd)
+bptest(pooledreg2)
+crse <- coeftest(pooledreg2, vcov=vcovHC(pooledreg2,
+type="HC0",cluster="group")) 
+stargazer(pooledreg2, crse, column.labels = c("\\textit{Pooled}", "\\textit{Pooled(prse)}"),
+model.names = FALSE,type = "text")
+```
+
+
+The pooled regression using explanatory variables for population, broad money supply, and CPI to predict the dependent variable GDP per capita initially fails when applying cluster robust standard errors. After running the regression without the cluster robust standard errors, it is clear that population is a problematic variable plausibly due to our earlier hypothesis: its lack of variation across time. As a result of this invariability, we believe that it provides no information to explain the variation in our dependent variable and elect to remove the variable from our model. When looking at our new model with CPI and broad money supply as our explanatory variables, it is important to note that CPI is statistically significant at the 5% level in (1) but insignificant in (2), with a larger standard error, indicating the left side CPI coefficient may be overestimated due to heteroskedasticity or clustering issues. The bms coefficient is significant at the 5% level on both sides, along with a rejected null from the F-test, indicating that the model is a significant predictor of GDP per capita.
+
+### Fixed Effects
+```{r}
+withinreg1 <- plm(gdp~bms+cpi,model="within",effects="individual",data=westafrica_pd)
+fixef(withinreg1)
+westafrica_demeaned <- with(westafrica_pd,
+data.frame(gdp = gdp - ave(gdp, country),
+           bms = bms - ave(bms, country),
+           cpi = cpi - ave(cpi, country)))
+stargazer(lm(gdp ~ bms + cpi - 1, data = westafrica_demeaned),
+withinreg1, column.labels = c("\\textit{FE - scratch}","\\textit{FE -plm}"),
+model.names = FALSE, type="text")
+pFtest(withinreg1, pooledreg2)
+
+withinreg2 <- plm(gdp~bms+cpi,model="within",effects="time",data=westafrica_pd)
+fixef(withinreg2)
+pFtest(withinreg2, pooledreg2)
+```
+
+
+Similarly, we decided to remove the population variable from our fixed effects model in order to omit potential collinearity with the fixed effects. It is important to note that Benin has an intercept of 1251.40, Ivory Coast has an intercept of 2098.73, Ghana has an intercept of 2281.97, Niger has an intercept of 606.39, Nigeria has an intercept of 2842, and Sierra Leone has an intercept of 879.96, representing the individual heterogeneity across each country. Furthermore, our F-Test indicates that we reject the null; fixed effects are needed and a better approximation of our model over the pooled regression.
+
+### Random Effects
+```{r}
+randomreg1 <- plm(gdp~bms+cpi+pop,model="random",data=westafrica_pd)
+randomreg2 <- plm(gdp~bms+cpi,model="random",data=westafrica_pd)
+stargazer(lm(gdp ~ bms + cpi - 1, data = westafrica_demeaned),
+randomreg1, type="text")
+stargazer(lm(gdp ~ bms + cpi - 1, data = westafrica_demeaned),
+randomreg2, type="text")
+lm_test <- plmtest(pooledreg2, effect="individual")
+lm_test
+hausman_test <- phtest(withinreg1, randomreg1)
+hausman_test
+hausman_test2 <- phtest(withinreg1, randomreg2)
+hausman_test2
+```
+
+
+When looking at the random effects model, we can see that CPI and the intercept are both statistically significant at the 5% level. It is also important to note that the coefficient for CPI is negative, indicating that as inflation reduces, GDP per capita increases which makes sense in accordance with theories like the "dual mandate" that the US FOMC employs when setting interest rates. The F-test shows that we reject the null, indicating that this model is statistically significant. When using the LM test for individual heterogeneity, we reject the null indicating there is individual heterogeneity and the random effects model is preferred over the pooled regression. Additionally, the Hausman test returns a p-value above our significance level of 5%, meaning we fail to reject the null; the random effects model is preferred over the fixed effects model because individual random effects are exogenous.
+
+## d)
+When focusing on our preferred model, the random effects model, it is clear that there is significant impact of CPI on GDP per capita which provides further evidence of the importance of that global relationship across various economies. However, our model left a lot to be desired when looking at the sizable intercepts of each country. The variation in intercepts seems correlated to GDP per capita as Nigeria has the highest intercept in the model and highest mean GDP per capita of nearly $2,500 during this time period while Niger and Sierra Leone have the two lowest intercepts in the model and mean GDP per capita of the group. As a result, we believe that there is a need for more data regarding factors like socio-political strength, trade policies, industrial capacity, and resource endowment. While there is sufficient evidence of the impact of CPI on GDP per capita, our random effects model indicates that unobserved factors specific to each country play a significant role in GDP that we hope to explore further with more data.

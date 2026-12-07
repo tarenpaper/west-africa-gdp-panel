@@ -1,0 +1,21 @@
+# R session files
+.Rhistory
+.RData
+.Rapp.history
+.Ruserdata
+.Rproj.user/
+
+# R Markdown / knitr intermediates
+*_cache/
+*_files/
+*.knit.md
+*.utf8.md
+*.tex
+*.log
+*.aux
+analysis/*.pdf
+analysis/*.html
+
+# OS clutter
+.DS_Store
+Thumbs.db

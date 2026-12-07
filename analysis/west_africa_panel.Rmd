@@ -1,6 +1,6 @@
 ---
-title: "Project 3"
-author: "Alexander Yang, Taran Venkatesh"
+title: "Project 3 - West Africa Panel"
+author: "Taran Venkatesh"
 date: "2024-12-04"
 output:
   pdf_document: default

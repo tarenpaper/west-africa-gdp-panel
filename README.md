@@ -16,7 +16,7 @@ How do population, broad money supply, and inflation affect GDP per capita acros
 | `year`    | Observation year (2010 to 2020)                 |
 | `gdp`     | GDP per capita, current USD                     |
 | `pop`     | Total population                                |
-| `bms`     | Broad money supply                              |
+| `bms`     | Broad money supply, % of GDP                    |
 | `cpi`     | Inflation, annual % change in consumer prices   |
 | `ele`     | Election-year indicator (1 = national election) |
 
@@ -26,7 +26,7 @@ How do population, broad money supply, and inflation affect GDP per capita acros
 2. **Pooled OLS.** Baseline model with and without population, plus cluster-robust standard errors.
 3. **Fixed effects (within) estimator.** Country fixed effects, verified against a manually demeaned regression.
 4. **Random effects (GLS) estimator.**
-5. **Model selection.** F-test (FE vs. pooled), Breusch-Pagan LM test (RE vs. pooled), and Hausman test (FE vs. RE).
+5. **Model selection.** F-tests for country and time effects (FE vs. pooled), Breusch-Pagan LM test (RE vs. pooled), and Hausman test (FE vs. RE).
 
 We dropped population from the final specifications. It rises almost linearly within every country, so it adds little within-country variation and overlaps heavily with the country effects.
 
@@ -41,7 +41,8 @@ We dropped population from the final specifications. It rises almost linearly wi
 Standard errors in parentheses. \*p<0.1, \*\*p<0.05, \*\*\*p<0.01.
 
 - **Pooled vs. RE:** The Breusch-Pagan LM test rejects the pooled model (p < 0.001), so country-level heterogeneity matters.
-- **FE vs. RE:** The Hausman test fails to reject at 5% (p = 0.61 against the RE model with population, p = 0.052 without), so we prefer random effects.
+- **Time effects:** The F-test for time effects fails to reject (p = 0.84), so year-specific shocks add nothing beyond the pooled model.
+- **FE vs. RE:** The Hausman test fails to reject at 5% (p = 0.052), so we prefer random effects. The margin is thin, but FE and RE give nearly identical CPI estimates (-28.0 vs. -26.1), so the inflation finding holds under either model.
 - **Takeaway:** Once the model controls for country heterogeneity, higher inflation is associated with lower GDP per capita (about $26 per percentage point). Broad money supply has no significant within-country effect. Large country intercepts (from $606 for Niger to $2,843 for Nigeria) point to unobserved structural factors such as governance, trade policy, industrial capacity, and resource endowments.
 
 ## Repository structure
